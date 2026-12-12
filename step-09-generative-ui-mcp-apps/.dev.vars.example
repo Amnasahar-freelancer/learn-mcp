@@ -1,0 +1,13 @@
+# Copy to .dev.vars (git-ignored) for local runs. Never commit real values.
+# Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-random-secret
+BETTER_AUTH_URL=http://localhost:8787
+# There is no DATABASE_URL: the Worker reaches Neon only through the HYPERDRIVE
+# and HYPERDRIVE_ENTERPRISE bindings. For `npm run dev`, `npm run db:configure-hyperdrive`
+# writes the local connection strings (the connector role) to the git-ignored .env file as
+#   CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://step08_connector:<password>@<host>/step09_shared?sslmode=require
+#   CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql://step08_connector:<password>@<host>/step09_ent?sslmode=require
+# Step 08: `npm run dev` reaches Workers AI through the AI binding (it runs
+# remotely even in local dev, and is billed to your account). For an offline
+# run with the deterministic test embedder instead, add:
+#   EMBEDDER=test

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-06",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sign-in data only (Better Auth). Its own database: never step 5's.
+      "binding": "DB",
+      "database_name": "learn-mcp-step-06-auth",
+      "database_id": "de88c11c-ac38-4e14-8249-77bedad1942c",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "hyperdrive": [
+    {
+      // Neon production database, as the step06_connector role, query caching
+      // off. No password here: `npm run db:configure-hyperdrive` sets it on the
+      // Hyperdrive config, and `wrangler dev` reads the local connection string
+      // from the git-ignored .env (CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE).
+      "binding": "HYPERDRIVE",
+      "id": "a6b1e59411584874a6f5d2b605907ec4"
+    }
+  ]
+}

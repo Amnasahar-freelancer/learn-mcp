@@ -1,0 +1,7 @@
+# Copy to .dev.vars (git-ignored) for local runs. Never commit real values.
+# Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-random-secret
+BETTER_AUTH_URL=http://localhost:8787
+# The connection string of this step's own Neon branch (step-05). The
+# migrate and seed scripts read it from here too.
+DATABASE_URL=postgresql://user:password@host.neon.tech/neondb?sslmode=verify-full

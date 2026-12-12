@@ -1,0 +1,8 @@
+# Copy to .dev.vars (git-ignored) and fill with YOUR local values. Never commit .dev.vars.
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+BETTER_AUTH_URL=http://localhost:8787
+# Only the migration scripts use the owner's Neon connection string. The Worker uses Hyperdrive.
+DATABASE_URL=postgresql://user:password@host/db?sslmode=require
+# Stripe (step 20): test mode only
+STRIPE_SECRET_KEY=sk_test_replace_me
+STRIPE_WEBHOOK_SECRET=whsec_replace_me

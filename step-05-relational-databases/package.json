@@ -1,0 +1,43 @@
+{
+  "name": "step-05-relational-databases",
+  "version": "1.0.0",
+  "description": "MCP sales-data server: Better Auth on D1 for sign-in, a normalized Neon Postgres schema, and read-only tools with fixed SQL.",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types --include-runtime=false && tsc",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:status": "node scripts/migrate.mjs --status",
+    "db:seed": "node scripts/seed-company.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@better-auth/cimd": "^1.7.30",
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "@better-auth/mcp": "^1.7.30",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "agents": "^0.35.0",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.13.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.3",
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261207.1": true
+  }
+}

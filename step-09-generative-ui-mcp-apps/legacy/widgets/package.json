@@ -1,0 +1,16 @@
+{
+  "name": "learn-mcp-step-09-widgets",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP Apps React widgets for step 09",
+  "scripts": {
+    "build": "esbuild src/OrdersTable.tsx src/SalesChart.tsx src/OrderForm.tsx --bundle --format=esm --outdir=../dist --external:react --external:react-dom/jsx-runtime --external:react-dom/client"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

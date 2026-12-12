@@ -1,0 +1,25 @@
+name: step-17 CI
+
+on:
+  push:
+  pull_request:
+
+defaults:
+  run:
+    working-directory: step-17-testing-and-observability
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Architecture check
+        run: node scripts/check-architecture.mjs
+      - name: Tests (includes cross-tenant isolation)
+        run: npm test

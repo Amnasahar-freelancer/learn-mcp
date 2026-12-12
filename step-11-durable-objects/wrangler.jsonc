@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-11",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sign-in data and the tenant registry. Its own database: never another step's.
+      "binding": "DB",
+      "database_name": "learn-mcp-step-11-auth",
+      "database_id": "b7fc1576-8676-4577-96b9-9254024016c1",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS",
+      "id": "0471b174062246ea80d94cc31a29f2ad"
+    }
+  ],
+  "hyperdrive": [
+    {
+      // learn-mcp-step-11-shared: the Neon step-11 branch's step08_shared
+      // database, as step08_connector (no BYPASSRLS), query caching OFF.
+      // Set by `npm run db:configure-hyperdrive -- --target shared`.
+      "binding": "HYPERDRIVE",
+      "id": "a1a0126e8dc34511864bc65f26eb5cd8"
+    }
+    // No HYPERDRIVE_ENTERPRISE yet: the account is at its 10-config Hyperdrive
+    // limit, and the ID this step used before was Step 6's config. Step 11 has
+    // no enterprise company, and an enterprise company without this binding
+    // fails closed (database_not_configured), never the shared database. To
+    // add it: create a Step 11 config for the step-11 branch's step10_ent
+    // database, add the binding here, then run
+    // `npm run db:configure-hyperdrive -- --target enterprise`.
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        // One UserState object per signed-in user, named
+        // org:<orgId>:user:<userId> from the verified tenant context.
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      // Never rename the class or change this tag: stored objects would be lost.
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+BETTER_AUTH_SECRET=replace-with-random-secret
+BETTER_AUTH_URL=http://localhost:8787
+# For local dev, Hyperdrive provides local connection strings. Set them here (git-ignored, never committed):
+# DATABASE_URL=postgresql://user:password@localhost:5432/shared_db?sslmode=require
+# Workers AI API token for embeddings (git-ignored, never committed):
+# WORKERS_AI_API_TOKEN=replace-with-real-token

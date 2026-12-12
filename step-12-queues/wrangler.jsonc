@@ -1,0 +1,96 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-12",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sign-in data and the tenant registry. Its own database: never another step's.
+      "binding": "DB",
+      "database_name": "learn-mcp-step-12-auth",
+      "database_id": "a76008ac-b4c3-46e1-845f-7ee40b35c9ac",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      // learn-mcp-step-12-settings: the per-company settings cache.
+      "binding": "SETTINGS",
+      "id": "751d77b8b3a24e83bb044a1d617ec1f9"
+    }
+  ],
+  "hyperdrive": [
+    {
+      // learn-mcp-step-12-shared: the Neon step-12 branch's step08_shared
+      // database, as step08_connector (no BYPASSRLS), query caching OFF.
+      // Set by `npm run db:configure-hyperdrive -- --target shared`.
+      // Never another step's config: the first Step 12 build used Step 6's
+      // and Step 7's.
+      "binding": "HYPERDRIVE",
+      "id": "568e204ef6c24789ae958f9932f9cd1e"
+    }
+    // No HYPERDRIVE_ENTERPRISE (as in step 11): an enterprise company without
+    // it fails closed (database_not_configured), never the shared database.
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        // One UserState object per signed-in user, named
+        // org:<orgId>:user:<userId> from the verified tenant context.
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      // Never rename the class or change this tag: stored objects would be lost.
+      "tag": "v1",
+      "new_sqlite_classes": ["UserState"]
+    }
+  ],
+  // Step 12: background bulk imports. The step number in the queue names
+  // keeps later steps (which copy this file) from taking this step's
+  // messages: a queue has exactly one consumer.
+  "queues": {
+    "producers": [
+      {
+        // bulk_import_orders sends batches of up to 50 CSV rows here.
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-12-order-imports"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-12-order-imports",
+        // Up to 5 messages (250 rows) per queue() call, or whatever has
+        // arrived after 5 seconds. Each message is one Neon transaction.
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        // At most 2 consumer invocations at once, so a big import can't
+        // flood Neon with connections.
+        "max_concurrency": 2,
+        // A message that keeps failing (Neon or D1 unreachable) is retried 3
+        // times with a growing delay, then moved to the dead-letter queue.
+        "max_retries": 3,
+        "retry_delay": 10,
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+      },
+      {
+        // The dead-letter consumer marks the rows of each message failed
+        // ("retries_exhausted"), so the import still finishes. Without a
+        // consumer, a dead-letter queue keeps messages 4 days, then deletes them.
+        "queue": "learn-mcp-step-12-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "retry_delay": 30
+      }
+    ]
+  }
+}

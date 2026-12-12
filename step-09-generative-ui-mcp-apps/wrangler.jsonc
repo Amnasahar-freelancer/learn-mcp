@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-09",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sign-in data and the tenant registry. Its own database: never another step's.
+      "binding": "DB",
+      "database_name": "learn-mcp-step-09-auth",
+      "database_id": "a6dcd65a-a8ca-4120-a8bb-285cc600d8cd",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS",
+      "id": "19ca07ac7b6844138d23cf47b35ff80f"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "91f18408e3834f3ab868a8b1fdd10820"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "196325c3c07f4b64bba55b45d6c6a8c0"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  }
+}

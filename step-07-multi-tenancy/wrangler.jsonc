@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-07",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sign-in data and the tenant registry. Its own database: never another step's.
+      "binding": "DB",
+      "database_name": "learn-mcp-step-07-auth",
+      "database_id": "77a6aa5d-9a4d-47f7-bc46-2212a4372b3f",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      // Per-company settings cache; every key starts with org:<orgId>:
+      "binding": "SETTINGS",
+      "id": "d68e6b92746c42ac875218ee6937ca95"
+    }
+  ],
+  "hyperdrive": [
+    {
+      // The shared Neon database (step07_shared), as the step07_connector role,
+      // query caching off. No password here: it lives only on the Hyperdrive
+      // config. `wrangler dev` reads a local connection string from the
+      // git-ignored .env.
+      "binding": "HYPERDRIVE",
+      "id": "3d808cca8905410f82984d06e134bef5"
+    }
+    // There is deliberately NO HYPERDRIVE_ENTERPRISE binding (Option A,
+    // 2026-12-11): an enterprise company gets database_not_configured and is
+    // never served from the shared database. To enable the enterprise tier,
+    // create a config for a dedicated database (as step07_connector, caching
+    // off) and add the binding here.
+  ]
+}

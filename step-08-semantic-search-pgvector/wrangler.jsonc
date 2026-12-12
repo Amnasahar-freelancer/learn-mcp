@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-08",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      // Sign-in data and the tenant registry. Its own database: never another step's.
+      "binding": "DB",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "d477c883-efc0-4d05-8a74-5ebd02dd0073",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      // Per-company settings cache; every key starts with org:<orgId>:
+      "binding": "SETTINGS",
+      "id": "264caeb79a7b483b9af924069bbfc749"
+    }
+  ],
+  "hyperdrive": [
+    {
+      // The shared Neon database (step08_shared), as the step08_connector role,
+      // query caching off. No password here: it lives only on the Hyperdrive
+      // config. `wrangler dev` reads a local connection string from the
+      // git-ignored .env.
+      "binding": "HYPERDRIVE",
+      "id": "ee32de7908534563b13d27b80cd9b864"
+    }
+    // There is deliberately NO HYPERDRIVE_ENTERPRISE binding (as in step 07):
+    // an enterprise company gets database_not_configured and is never served
+    // from the shared database. To enable the enterprise tier, create a config
+    // for a dedicated database (as step08_connector, caching off) and add it.
+  ],
+  // Workers AI: bge-m3 embeddings (1,024 numbers per text) for search by meaning.
+  "ai": { "binding": "AI" }
+}
