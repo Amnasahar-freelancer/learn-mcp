@@ -1,0 +1,109 @@
+{
+  "description": "Retrieval question set for search_sales_policy. Six questions per company: five the policies answer (expected document and line) and one they don't (abstain). Questions use the customer's own words, not the policy's. npm run eval:retrieval reports found-in-top-3 for the answerable questions and correct abstentions, and fails if either drops below the baseline for the embedder in use.",
+  "companies": {
+    "company-a": "policies/company-a",
+    "company-b": "policies/company-b"
+  },
+  "baseline": {
+    "test": {
+      "foundInTop3": 6,
+      "correctAbstentions": 2
+    },
+    "workers-ai": {
+      "foundInTop3": 10,
+      "correctAbstentions": 2
+    }
+  },
+  "questions": [
+    {
+      "company": "company-a",
+      "question": "Can I give a new customer 15% off their first order?",
+      "expect": {
+        "document": "discounts",
+        "line": 3
+      }
+    },
+    {
+      "company": "company-a",
+      "question": "A buyer wants 20 percent off. Who has to sign that off?",
+      "expect": {
+        "document": "discounts",
+        "line": 2
+      }
+    },
+    {
+      "company": "company-a",
+      "question": "Somebody opened the box but never used the item. Can they still send it back?",
+      "expect": {
+        "document": "returns",
+        "line": 2
+      }
+    },
+    {
+      "company": "company-a",
+      "question": "How long do our business customers have to pay an invoice?",
+      "expect": {
+        "document": "credit-terms",
+        "line": 1
+      }
+    },
+    {
+      "company": "company-a",
+      "question": "Is there a charge if a customer pays their bill late?",
+      "expect": {
+        "document": "credit-terms",
+        "line": 5
+      }
+    },
+    {
+      "company": "company-a",
+      "question": "What is the dress code for staff working in the warehouse?",
+      "expect": "abstain"
+    },
+    {
+      "company": "company-b",
+      "question": "Can I give a new customer a discount on their first order?",
+      "expect": {
+        "document": "discounts",
+        "line": 2
+      }
+    },
+    {
+      "company": "company-b",
+      "question": "What is the biggest discount a salesperson can offer without asking?",
+      "expect": {
+        "document": "discounts",
+        "line": 1
+      }
+    },
+    {
+      "company": "company-b",
+      "question": "Do we refund cash when someone returns an unopened item?",
+      "expect": {
+        "document": "returns",
+        "line": 1
+      }
+    },
+    {
+      "company": "company-b",
+      "question": "Can a customer buy on account and pay us later?",
+      "expect": {
+        "document": "credit-terms",
+        "line": 1
+      }
+    },
+    {
+      "company": "company-b",
+      "question": "Can items bought on clearance be returned?",
+      "expect": {
+        "document": "returns",
+        "line": 4
+      }
+    },
+    {
+      "company": "company-b",
+      "question": "Which courier do we use for overseas shipping to Europe?",
+      "expect": "abstain"
+    }
+  ]
+}

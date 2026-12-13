@@ -1,39 +1,31 @@
 # Architecture: the server's boundaries
 
-When coding agents write most of the code, nobody reads every line, so we govern the
-shape of the server instead. These are the boundaries; `scripts/check-architecture.mjs`
-(also `scripts/check-architecture.sh`) enforces the first one and CI runs it on every push.
+When coding agents write most of the code, nobody reads every line, so the shape of the server is governed instead (book lesson 15.10). These rules are proposals taken from what the code does today. **You decide each one** (keep, change or drop), and you own this file: an agent may propose a change to a rule, but never change a rule and the code it governs in the same commit.
 
-## Boundaries
+`scripts/check-architecture.sh` (which runs `scripts/check-architecture.mjs`) enforces every rule a text search can check. CI runs it on every push (`.github/workflows/step-17-ci.yml`), and `test/step17.test.ts` proves it fails on a planted violation.
 
-1. **The database driver is confined to the database layer.** Only `src/db.ts` (the
-   `PgClient` type) and `src/index.ts` (`tenantRouter`/`forTenant`) may import `pg` or
-   `./db.js`. Tools, workflows, queues, security and observability code never touch the
-   driver directly; they call `tenantRouter` and `forTenant`.
+## Rules
 
-2. **The tenant comes from the verified token only.** `src/tenant.ts` resolves the company,
-   user and role once per request. No tool takes `org_id` or `user_id` as input, and no key
-   is built without the company prefix (`tenantKey`, `tenantObjectName`).
+| Rule | Boundary | Allowed only in | Checked by the script? |
+| --- | --- | --- | --- |
+| R1 | Import the Postgres driver (`pg`) | `src/db.ts` | Yes |
+| R2 | Open a transaction (`BEGIN`) or set the tenant (`set_config`) | `src/db.ts` (`runAsTenant`, `forTenant`) | Yes |
+| R3 | An `orgId`/`userId` field in a tool's input schema | nowhere (queue and Workflow envelopes carry the tenant, and their handlers re-check it) | Yes |
+| R4 | Make a Durable Object stub (`idFromName`, `getByName`) | `src/user-state-client.ts`, from the name the tenant helper builds (`org:<orgId>:user:<userId>`) | Yes |
+| R5 | Read or write the settings KV (`SETTINGS`) | `src/tenant.ts`, with `org:<orgId>:` keys | Yes |
+| R6 | Read a secret from `env` (`BETTER_AUTH_SECRET`, `CONFIRMATION_KEY`, `STRIPE_*`) | `src/auth.ts`, `src/index.ts`, `src/security.ts` (and `src/billing.ts` from step 20) | Yes |
+| R7 | Widgets import server code or the driver | nowhere: widgets get data only from tool results | Yes |
+| R8 | Every tool call goes through `instrumentTools` (audit line, untrusted-data notice) | `createServer` calls it before registering tools | No: review |
+| R9 | Background work re-checks the user's current membership and role before each consequential action | queue consumers, the Workflow, the events consumer | No: tests (`tenancy`, `reports`, `imports`, `events`) |
 
-3. **Every business query is tenant-scoped.** Queries go through `forTenant`, which sets
-   `app.tenant_id` per transaction; RLS is forced on every business table.
+## What the check cannot catch
 
-4. **Long work is not held in a request.** Queues, the Workflow and the task registry own
-   background work; handlers re-check membership before consequential actions.
+A rule broken through an indirection (a module that re-exports the driver, a dynamic `import()`, a name built at run time), a query that is correct-looking but leaks another company's data (the cross-tenant tests catch those), and anything outside `src/` and `widgets/src/`. A missing folder makes the check exit 2, never pass.
 
-5. **Secrets never leave the security layer unredacted.** Logs and audit records go through
-   `redact`/`buildToolLog`.
-
-## Enforced today
-
-- Boundary 1 is checked by `scripts/check-architecture.mjs`. A deliberate `import { Client }
-  from "pg"` in any other file under `src/` makes the check fail with the file and line.
-
-## How to run
+## How to run it
 
 ```bash
-node scripts/check-architecture.mjs   # or: npm run check:architecture
+npm run check:architecture        # or: bash scripts/check-architecture.sh
 ```
 
-CI: `.github/workflows/step-17-ci.yml` runs the typecheck, the tests (including the
-cross-tenant suite) and this check on every push and pull request.
+To see it fail on purpose: add `import { Client } from "pg";` to `src/orders.ts`, run the check, write the failure it prints in `NOTES.md`, then undo the edit.

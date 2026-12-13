@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs the architecture check. CI calls the Node script directly; this wrapper is
-# here for the learner and for shells that expect a .sh file.
+# Step 17: the architecture check that CI runs on every push. The rules and
+# what they cannot catch are in scripts/check-architecture.mjs and
+# ARCHITECTURE.md. Exit 1 = a rule is broken, 2 = the check could not run.
 set -euo pipefail
-node "$(dirname "$0")/check-architecture.mjs"
+cd "$(dirname "$0")/.."
+node scripts/check-architecture.mjs

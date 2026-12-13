@@ -1,7 +1,8 @@
 /**
- * Test-only stand-in for the Workers runtime module `cloudflare:workers`.
- * Vitest runs in plain Node, so the Durable Object and Workflow base classes are
- * aliased here. The real module is provided by the Workers runtime at deploy time.
+ * Node-side stand-in for the Workers-only `cloudflare:workers` module (step 11).
+ * The node tests run the REAL UserState class on this base class, with an
+ * in-memory storage from test/helpers/user-state.ts. The Workers-runtime
+ * suite (vitest.workers.config.ts) runs it on the real module instead.
  */
 export class DurableObject<E = unknown> {
   protected ctx: any;
@@ -12,24 +13,17 @@ export class DurableObject<E = unknown> {
   }
 }
 
-export class WorkflowEntrypoint<E = unknown, P = unknown> {
+/**
+ * Step 13: the node tests run the REAL SalesReportWorkflow class on this base
+ * class, driving its run() with the recording step in test/helpers/workflow.ts.
+ */
+export class WorkflowEntrypoint<E = unknown> {
   protected ctx: any;
   protected env: E;
   constructor(ctx: any, env: E) {
     this.ctx = ctx;
     this.env = env;
   }
-  async run(_event: WorkflowEvent<P>, _step: WorkflowStep): Promise<unknown> {
-    throw new Error("not implemented in tests");
-  }
 }
-
-export type WorkflowStep = any;
-export type WorkflowEvent<P = unknown> = {
-  payload: P;
-  instanceId: string;
-  timestamp?: Date;
-  workflowName?: string;
-};
 
 export default { DurableObject, WorkflowEntrypoint };

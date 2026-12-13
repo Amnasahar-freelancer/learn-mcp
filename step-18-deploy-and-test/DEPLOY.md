@@ -1,56 +1,30 @@
-# Deploying Stockroom's server (staging and production)
+# Deploying step 18: dev, staging and production
 
-Two environments, separate resources, so a test never touches real data. The Worker reaches
-Neon only through Hyperdrive; only migration scripts use the Neon owner connection string.
+| Environment | How it runs | Worker | D1 | Neon branch | Settings KV | Queues and Workflow |
+| --- | --- | --- | --- | --- | --- | --- |
+| dev | `npm run dev` on your machine (local D1, KV and queues; Hyperdrive's local connection string from the git-ignored `.env`) | local | local | `step-18` via `.env` | local | local |
+| staging | `npm run deploy:staging` (`wrangler deploy --env staging`) | `learn-mcp-step-18-staging` | `learn-mcp-step-18-staging-auth` | `step-18-staging` (child of `step-18`) | `learn-mcp-step-18-staging-settings` | `learn-mcp-step-18-staging-*` |
+| production | `npm run deploy:production` (top level of `wrangler.jsonc`) | `learn-mcp-step-18` (the URL you submit) | `learn-mcp-step-18-auth` | `step-18` | `learn-mcp-step-18-settings` | `learn-mcp-step-18-*` |
 
-## Environments
+No resource is shared between staging and production (`test/step18.test.ts` checks the config), so a staging test can never touch a production company's data or settings.
 
-| | Staging | Production |
-| --- | --- | --- |
-| Worker | `learn-mcp-step-18-staging` | `learn-mcp-step-18-prod` |
-| Config | `wrangler.staging.jsonc` | `wrangler.production.jsonc` |
-| D1 / KV / Queues / Workflow | `...-staging-*` | `...-prod-*` |
-| Neon | a `staging` branch | a `production` branch |
-| Stripe | test mode | test mode until you go live |
+## One-time setup (each item needs your approval: it creates cloud resources)
 
-Nothing is shared between them: not the auth database, not the KV namespace, not the queue
-(one consumer per queue), not the Workflow, not the Neon branch.
+For **each** environment (production first, then staging with `--env staging` and the `-staging-` names):
 
-## One-time setup per environment
+1. Neon: create the branch (`step-18` from `step-17`; `step-18-staging` from `step-18`), point the git-ignored `.env.owner` at it, then `npm run db:status -- --target all` (nothing should be pending).
+2. `npx wrangler hyperdrive create learn-mcp-step-18[-staging]-shared --connection-string "<connector role URL>" --caching-disabled`, put the ID in `wrangler.jsonc`, then `npm run db:configure-hyperdrive -- --target shared`.
+3. `npx wrangler d1 create learn-mcp-step-18[-staging]-auth`, put the ID in `wrangler.jsonc`, then `npx wrangler d1 migrations apply learn-mcp-step-18[-staging]-auth --remote [--env staging]`.
+4. `npx wrangler kv namespace create learn-mcp-step-18[-staging]-settings`, and the four queues (`npx wrangler queues create learn-mcp-step-18[-staging]-order-imports`, `-order-imports-dlq`, `-events`, `-events-dlq`).
+5. Secrets, never in a file: `npx wrangler secret put BETTER_AUTH_SECRET [--env staging]`, then `BETTER_AUTH_URL` (that environment's own URL) and `CONFIRMATION_KEY`. Use different values in each environment.
+6. Deploy, then `npm run smoke -- <url>`.
 
-1. **D1**: `npx wrangler d1 create learn-mcp-step-18-staging-auth` (and `-prod`), then put the
-   returned `database_id` into the matching config.
-2. **KV**: `npx wrangler kv namespace create SETTINGS`, then set `id`.
-3. **Neon branch**: create `staging` and `production` branches from your step-5 branch; apply
-   `db/migrations/*.sql` to each.
-4. **Hyperdrive**: create a config per environment (query caching off) and put each `id` in
-   `hyperdrive` (`HYPERDRIVE` shared, `HYPERDRIVE_ENTERPRISE` for dedicated tenants).
-5. **Secrets**: `npx wrangler secret put BETTER_AUTH_SECRET --config wrangler.staging.jsonc`
-   (repeat for `BETTER_AUTH_URL`, and for production).
-6. **Custom domain** (production): add a route in `wrangler.production.jsonc`, e.g.
-   `"routes": [{ "pattern": "mcp.yourdomain.com", "custom_domain": true }]`, and let Cloudflare
-   issue the certificate. Point `BETTER_AUTH_URL` at it.
+## Custom domain (production)
 
-## Deploy
+In the Cloudflare dashboard: Workers & Pages → `learn-mcp-step-18` → Settings → Domains & Routes → Add → Custom domain (a domain you own on Cloudflare). Then set `BETTER_AUTH_URL` to `https://<your domain>` and redeploy. **Tokens are bound to the old URL's audience**, so every client must reconnect after the switch (Claude: remove and add the connector; ChatGPT: reconnect the app). Keep the `workers.dev` URL working until they have.
 
-```bash
-# staging
-npx wrangler deploy --config wrangler.staging.jsonc
-node scripts/smoke.mjs https://learn-mcp-step-18-staging.<subdomain>.workers.dev/mcp
+## CI/CD (`.github/workflows/step-18-deploy.yml`)
 
-# production (only after staging is green)
-npx wrangler deploy --config wrangler.production.jsonc
-node scripts/smoke.mjs https://<your-domain>/mcp
-```
-
-## CI/CD
-
-`.github/workflows/step-18-deploy.yml` runs the typecheck, architecture check and tests, then
-deploys to **staging** on every push to `main`, and to **production** only on a `v*` tag. It
-needs two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Add the
-environment secrets (D1/KV IDs etc.) to `wrangler.*.jsonc` before the first run.
-
-## Do not
-- Commit `.dev.vars`, connection strings or Stripe keys.
-- Reuse one environment's D1/KV/queue/Neon branch for the other.
-- Deploy straight to production without a green staging smoke test.
+- Every push runs the type-check, the architecture check, all tests (including the cross-tenant suite) and both dry-runs.
+- A push to `main` deploys **staging**, smoke-tests it and, when `ANTHROPIC_API_KEY` is set, runs the evals against staging with `EVAL_MIN_PASS=0.9`: a lower pass rate fails the job.
+- **Production** is deployed only by hand (Actions → step-18 deploy → Run workflow → `production`), and the `production` GitHub environment requires your approval. Promote only a commit whose staging job is green.

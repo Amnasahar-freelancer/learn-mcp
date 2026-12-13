@@ -17,9 +17,11 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - name: Typecheck
-        run: npx tsc --noEmit
+      - name: Typecheck (wrangler types, server and widgets)
+        run: npm run typecheck
       - name: Architecture check
-        run: node scripts/check-architecture.mjs
-      - name: Tests (includes cross-tenant isolation)
+        run: bash scripts/check-architecture.sh
+      - name: Tests (node suite, including the cross-tenant tests, then the Durable Object in workerd)
         run: npm test
+      - name: Build skills and widgets, and bundle
+        run: npm run build && npx wrangler deploy --dry-run

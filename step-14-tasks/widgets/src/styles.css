@@ -1,0 +1,69 @@
+/* Shared by the three widgets. Colours come from the host's standard MCP Apps
+   style variables (useHostStyles sets them), with light and dark fallbacks for
+   hosts that send none. No external fonts or images: the sandbox blocks them. */
+:root {
+  color-scheme: light dark;
+  --bg: var(--color-background-primary, #ffffff);
+  --bg-muted: var(--color-background-secondary, #f4f5f7);
+  --text: var(--color-text-primary, #1d2330);
+  --text-muted: var(--color-text-secondary, #5b6475);
+  --border: var(--color-border-primary, #dde1e8);
+  --accent: var(--color-background-info, #2753c7);
+  --accent-text: #ffffff;
+  --danger: var(--color-text-danger, #b42318);
+  --danger-bg: var(--color-background-danger, #fdecea);
+  --success: var(--color-text-success, #1a7f37);
+  --success-bg: var(--color-background-success, #e9f6ec);
+  --radius: var(--border-radius-md, 8px);
+  --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+}
+[data-theme="dark"] {
+  --bg: var(--color-background-primary, #1f2126);
+  --bg-muted: var(--color-background-secondary, #2a2d34);
+  --text: var(--color-text-primary, #eceef2);
+  --text-muted: var(--color-text-secondary, #a3a9b6);
+  --border: var(--color-border-primary, #3a3e47);
+  --accent: var(--color-background-info, #6d8ff0);
+  --accent-text: #0e1320;
+  --danger: var(--color-text-danger, #ff8a80);
+  --danger-bg: var(--color-background-danger, #3b2220);
+  --success: var(--color-text-success, #7ee2a0);
+  --success-bg: var(--color-background-success, #1f3326);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+.widget { padding: 14px 16px; }
+h1 { font-size: 15px; margin: 0 0 2px; }
+.sub { color: var(--text-muted); font-size: 12.5px; margin: 0 0 12px; }
+.notice { padding: 10px 12px; border-radius: var(--radius); background: var(--bg-muted); color: var(--text-muted); }
+.error { padding: 10px 12px; border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); }
+.success { padding: 10px 12px; border-radius: var(--radius); background: var(--success-bg); color: var(--success); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.muted { color: var(--text-muted); font-size: 12px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.actions { margin-top: 12px; }
+button {
+  font: inherit; padding: 7px 14px; border-radius: var(--radius); cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+}
+button.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label { display: block; font-size: 12.5px; color: var(--text-muted); margin: 10px 0 4px; }
+select, input {
+  font: inherit; padding: 7px 8px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); min-width: 0;
+}
+select.grow { flex: 1 1 220px; }
+input.qty { width: 84px; }
+.bars { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; gap: 6px 10px; align-items: center; }
+.bar-track { height: 16px; background: var(--bg-muted); border-radius: 4px; overflow: hidden; }
+.bar { height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
+.label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.totals { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 12px; }
+.totals strong { display: block; font-size: 16px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

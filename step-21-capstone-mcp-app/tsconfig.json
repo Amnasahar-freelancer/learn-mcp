@@ -6,14 +6,17 @@
     "lib": ["ES2022"],
     "types": ["node"],
     "strict": true,
+    "allowJs": true,
     "noEmit": true,
     "isolatedModules": true,
     "skipLibCheck": true
   },
   "include": [
     "src/**/*.ts",
-    "src/**/*.d.ts",
-    "cloudflare-workers.d.ts",
+    "test/**/*.ts",
     "worker-configuration.d.ts"
-  ]
+  ],
+  // test/workers/ runs in workerd and imports the runtime-only cloudflare:test
+  // module; Vitest checks and runs it there (npm run test:workers).
+  "exclude": ["test/workers/**", "legacy/**"]
 }

@@ -1,35 +1,115 @@
 #!/usr/bin/env node
-// Eval runner. It always validates the prompt set. With ANTHROPIC_API_KEY and a
-// deployed MCP server URL it can be extended to run the prompts live through the
-// Claude API's MCP connector; without them it does a dry run and prints the set.
+// Step 17: npm run evals.
 //
-// Usage:
-//   node evals/run.mjs                 # validate + dry run
-//   ANTHROPIC_API_KEY=... MCP_URL=... node evals/run.mjs   # (live run: extend here)
+//   1. Always: validate evals/prompts.json (free, offline).
+//   2. With MCP_URL, MCP_ACCESS_TOKEN and Claude API credentials
+//      (ANTHROPIC_API_KEY, or a profile from `ant auth login`):
+//      a. Choice-only eval: read the tool definitions from the STAGING
+//         server's tools/list, send each prompt to Claude with them, and check
+//         which tool and arguments it chooses. Nothing runs on the server.
+//      b. Connector run: the read-only prompts with the staging server
+//         attached through the Claude API's MCP connector, which really runs
+//         the tools it calls. Write tools are kept out. Widgets are not
+//         returned this way: check them in the manual pass.
+//   Results go to evals/results-<date>.md. Each live run costs a little.
+//
+// Never point MCP_URL at production, and never commit the token.
+import { readFile, writeFile } from "node:fs/promises";
+import Anthropic from "@anthropic-ai/sdk";
+import { MODEL, parseRpcBody, resultsTable, scoreChoice, toClaudeTools, validatePrompts } from "./lib.mjs";
 
-import { readFile } from "node:fs/promises";
-
-const file = new URL("./prompts.json", import.meta.url);
-const prompts = JSON.parse(await readFile(file, "utf8"));
-
-if (!Array.isArray(prompts) || prompts.length !== 30) {
-  console.error(`Expected 30 prompts, found ${Array.isArray(prompts) ? prompts.length : "none"}.`);
+const prompts = JSON.parse(await readFile(new URL("./prompts.json", import.meta.url), "utf8"));
+const problems = validatePrompts(prompts);
+if (problems.length) {
+  console.error("Eval set is not valid:\n  " + problems.join("\n  "));
   process.exit(1);
 }
-for (const p of prompts) {
-  if (!p.id || !p.prompt || !p.expectedTool) {
-    console.error(`Prompt ${p.id ?? "?"} is missing prompt or expectedTool.`);
-    process.exit(1);
-  }
-}
+console.log(`Eval set OK: ${prompts.length} prompts (${prompts.filter((p) => p.readOnly).length} read-only).`);
 
-console.log(`Eval set OK: ${prompts.length} prompts.`);
-if (!process.env.ANTHROPIC_API_KEY || !process.env.MCP_URL) {
-  console.log("Dry run: set ANTHROPIC_API_KEY and MCP_URL to run these through the Claude API's MCP connector.");
-  console.log("Until then, do the manual pass in Claude and ChatGPT and record first-pass/final results in evals/RESULTS.md.");
+const { MCP_URL, MCP_ACCESS_TOKEN } = process.env;
+if (!MCP_URL || !MCP_ACCESS_TOKEN) {
+  console.log("Dry run only: set MCP_URL (your staging /mcp URL) and MCP_ACCESS_TOKEN to run the live evals.");
+  console.log("No Claude API credits? Do the manual pass in claude.ai and ChatGPT and record it in evals/RESULTS.md.");
   process.exit(0);
 }
 
-console.log("Live eval is not implemented in this teaching step; add the Claude MCP-connector call here.");
-console.log("Prompts to run:");
-for (const p of prompts) console.log(`  ${p.id}. [${p.expectedTool}] ${p.prompt}`);
+// 2a. tools/list from the staging server (stateless Streamable HTTP: no session).
+const res = await fetch(MCP_URL, {
+  method: "POST",
+  headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${MCP_ACCESS_TOKEN}` },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+});
+if (!res.ok) {
+  console.error(`tools/list failed: HTTP ${res.status}. Check MCP_URL and that the token is current.`);
+  process.exit(1);
+}
+const mcpTools = parseRpcBody(res.headers.get("content-type"), await res.text())?.result?.tools ?? [];
+const toolNames = new Set(mcpTools.map((t) => t.name));
+const unknown = validatePrompts(prompts, toolNames);
+if (unknown.length) {
+  console.error("The eval set names tools the server does not list:\n  " + unknown.join("\n  "));
+  process.exit(1);
+}
+
+const client = new Anthropic();
+// Refusals: the API re-runs a declined request on a fallback model it picks.
+const fallback = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
+const system = "You are a sales assistant for one company. Use the tools to answer. Pick the single best tool for the request.";
+
+const choice = [];
+for (const p of prompts) {
+  let toolUse = null;
+  try {
+    const msg = await client.beta.messages.create({
+      ...fallback,
+      model: MODEL,
+      max_tokens: 4000,
+      output_config: { effort: "low" },
+      system,
+      tools: toClaudeTools(mcpTools),
+      tool_choice: { type: "auto" },
+      messages: [{ role: "user", content: p.prompt }],
+    });
+    toolUse = msg.content.find((b) => b.type === "tool_use") ?? null;
+  } catch (error) {
+    if (error instanceof Anthropic.APIError) console.error(`prompt ${p.id}: API error ${error.status}`);
+    else throw error;
+  }
+  choice.push({ ...p, ...scoreChoice(p, toolUse) });
+  process.stdout.write(choice.at(-1).pass ? "." : "x");
+}
+console.log();
+
+// 2b. Read-only prompts through the MCP connector (the tools really run).
+const connector = [];
+for (const p of prompts.filter((q) => q.readOnly)) {
+  let toolUse = null;
+  try {
+    const msg = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 8000,
+      output_config: { effort: "low" },
+      betas: ["mcp-client-2025-11-20", "server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system,
+      mcp_servers: [{ type: "url", url: MCP_URL, name: "stockroom", authorization_token: MCP_ACCESS_TOKEN }],
+      tools: [{ type: "mcp_toolset", mcp_server_name: "stockroom" }],
+      messages: [{ role: "user", content: p.prompt }],
+    });
+    const call = msg.content.find((b) => b.type === "mcp_tool_use");
+    toolUse = call ? { name: call.name, input: call.input } : null;
+  } catch (error) {
+    if (error instanceof Anthropic.APIError) console.error(`prompt ${p.id}: API error ${error.status}`);
+    else throw error;
+  }
+  connector.push({ ...p, ...scoreChoice(p, toolUse) });
+  process.stdout.write(connector.at(-1).pass ? "." : "x");
+}
+console.log();
+
+const date = new Date().toISOString().slice(0, 10);
+const report = [`# Eval run ${date} (model ${MODEL})`, "", resultsTable(choice, "Choice-only"), "", resultsTable(connector, "MCP connector (read-only)"), ""].join("\n");
+const out = new URL(`./results-${date}.md`, import.meta.url);
+await writeFile(out, report);
+console.log(report);
+console.log(`\nWritten to evals/results-${date}.md`);

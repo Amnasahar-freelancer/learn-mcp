@@ -1,14 +1,15 @@
+// Every UserState object is named from the verified company and user, with
+// the step 7 tenantObjectName helper, never from tool input.
 import { describe, expect, it } from "vitest";
+import { tenantObjectName } from "../src/tenant.js";
 import { userStateObjectName } from "../src/user-state-client.js";
-import type { TenantContext } from "../src/tenant.js";
 
-function ctx(orgId: string, userId: string): TenantContext {
-  return { orgId, userId, role: "member", tier: "shared" };
-}
+const ctx = (orgId: string, userId: string) => ({ orgId, userId });
 
 describe("UserState object naming and tenant isolation", () => {
-  it("names the object from the company and user, not from tool input", () => {
+  it("names the object org:<orgId>:user:<userId> through tenantObjectName", () => {
     expect(userStateObjectName(ctx("org-1", "user-1"))).toBe("org:org-1:user:user-1");
+    expect(userStateObjectName(ctx("org-1", "user-1"))).toBe(tenantObjectName({ orgId: "org-1" }, "user", "user-1"));
   });
 
   it("never shares an object between two companies that reuse a user ID", () => {
@@ -20,8 +21,6 @@ describe("UserState object naming and tenant isolation", () => {
   });
 
   it("never shares an object between two users in the same company", () => {
-    const a = userStateObjectName(ctx("org-1", "user-1"));
-    const b = userStateObjectName(ctx("org-1", "user-2"));
-    expect(a).not.toBe(b);
+    expect(userStateObjectName(ctx("org-1", "user-1"))).not.toBe(userStateObjectName(ctx("org-1", "user-2")));
   });
 });

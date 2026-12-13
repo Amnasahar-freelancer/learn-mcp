@@ -1,35 +1,30 @@
 # Observability: where to look when something breaks
 
-Three signals, cheapest first.
+Every line below is structured JSON in **Workers Logs** (Cloudflare dashboard → Workers & Pages → `learn-mcp-step-18` → **Logs**). `wrangler.jsonc` turns on logs (with invocation logs) and **traces**. Nothing logged contains arguments, rows, tokens, connection strings or emails: errors go through `safeError` (`src/redact.ts`).
 
-## 1. Structured logs (every tool call)
-`src/observability.ts` emits one JSON line per tool call (`buildToolLog`, `logToolCall`,
-`traceTool`). Each record has `event: "tool_call"`, the tool name, the company and user,
-`ok`, `durationMs`, and any `error` — all passed through `redact`, so tokens and connection
-strings never appear.
+## The three kinds of line
 
-- Local: `npm run dev`, then watch the terminal while you call a tool in the MCP Inspector.
-- Deployed: Cloudflare dashboard → your Worker → **Logs** (or Logpush) and filter on
-  `event:"tool_call"`. To find one tenant, filter `orgId:"org_..."`.
+| Line | Written by | Fields | Filter |
+| --- | --- | --- | --- |
+| Audit (one per tool call) | `instrumentTools` in `src/security.ts` | `audit`, `requestId`, `orgId`, `userId`, `tool`, `outcome` (`ok`, `error`, `input_required`, `confirmation_required`, `threw`), `error` code, `ms` | `audit = 1` |
+| Span (one per hand-off) | `span()` in `src/observability.ts` | `span` (`db.transaction`, `queue.send`, `workflow.create`), `requestId`, `ms`, `ok`, `error`, and safe attributes (`tier`, `access`, `queue`, `messages`, `orgId`) | `span` exists |
+| Error | `console.error(..., safeError(e))` | the message, secrets removed | level = error |
 
-`create_order` is wired with `traceTool` as the reference. Wrap the remaining tools the same
-way as you extend the server.
+All lines from one `/mcp` request share one `requestId` (Cloudflare's `cf-ray` when present), so filter on it to see a whole call: its audit line, its Neon transaction and any queue send or Workflow start.
 
-## 2. Problems and exceptions
-- Cloudflare dashboard → Worker → **Logs** shows uncaught errors and `console.error`.
-- Queue failures land in the dead-letter queue (`ORDER_IMPORTS_DLQ`); the DLQ handler logs a
-  clear reason. Check consumer errors under **Queues**.
-- Workflow runs: dashboard → **Workflows** → the run timeline shows each step, retries and
-  where it stopped (including `await-approval` waiting on an event).
+## Traces
 
-## 3. Traces
-The Worker sends OpenTelemetry to Cloudflare's observability as configured by Wrangler. Use
-the **Traces** view to see a request's span tree: the `/mcp` call, the tool, the Neon query
-through Hyperdrive, and any Queue/Workflow hand-off. A slow step is visible without guessing.
+With `observability.traces` on, Cloudflare records each request as a trace, with automatic spans for every binding call: Hyperdrive (Neon), D1, KV, the Durable Object, Queues and Workflows. Open **Observability → Traces**, find the request (by time or `cf-ray`), and read the span tree to see which hand-off was slow or failed. The named span lines above add the business meaning (which tier, read or write, which queue) that the automatic spans don't have.
 
-## A quick triage checklist
-1. Is the tool call in the logs (`event:"tool_call"`)? If not, the request never reached the
-   handler — check auth and the `/mcp` URL.
-2. Was `ok:false`? Read `error` (it is already redacted).
-3. Tenant data missing? Check `orgId` in the record against the token.
-4. Background work stuck? Check the Queue/DLQ and the Workflow run, not the request.
+## Triage checklist
+
+1. **No audit line for the call?** The request never reached a tool: check the `/mcp` URL, the token (401) and the sign-in.
+2. **`outcome: "error"`?** Read its `error` code (`database_not_configured`, `forbidden`, `rate_limited`, …); the tool's text says what to do next.
+3. **A slow call?** Compare the audit line's `ms` with its `db.transaction` spans: most time in Neon means a query or Hyperdrive; little means the Worker or the client.
+4. **Wrong or missing data?** Check `orgId` on the audit line against the company the user chose when connecting. Row-level security means a wrong `orgId` shows *no* rows, never another company's.
+5. **Background work stuck?** It isn't in the request: check **Queues** (`learn-mcp-step-18-order-imports`, `-events` and their `-dlq`), and **Workflows → `learn-mcp-step-18-sales-report`** for the run's steps, retries and the wait for approval.
+6. **A confirmation keeps failing?** Audit lines with `outcome: "confirmation_required"` followed by `error: "confirmation_refused"` mean the token expired, changed or was for another user (SECURITY.md).
+
+## Metrics
+
+**Workers & Pages → learn-mcp-step-18 → Metrics** shows requests, errors, CPU time and duration; **Queues** shows backlog and retries; **Workflows** shows runs by status.

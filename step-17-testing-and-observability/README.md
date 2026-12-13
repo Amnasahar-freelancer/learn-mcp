@@ -74,7 +74,7 @@ A test suite (unit, integration and isolation tests), an `evals/` folder with 30
 
 ## Prerequisites
 
-- [Step 16](../step-16-security-hardening/)
+- [Step 16](../step-17-testing-and-observability/)
 - The tools and accounts listed in the [main README](../README.md#prerequisites)
 
 ## Build it with Claude Code
@@ -260,4 +260,4 @@ Submit through your **fork**, following [SUBMITTING.md](../SUBMITTING.md). ⛔ D
 
 ---
 
-← [Step 16: Security Hardening for MCP Servers](../step-16-security-hardening/) · [Roadmap](../README.md#roadmap) · [Step 18: Deploying and Testing on claude.ai, Claude Desktop and ChatGPT](../step-18-deploy-and-test/) →
+← [Step 16: Security Hardening for MCP Servers](../step-17-testing-and-observability/) · [Roadmap](../README.md#roadmap) · [Step 18: Deploying and Testing on claude.ai, Claude Desktop and ChatGPT](../step-18-deploy-and-test/) →

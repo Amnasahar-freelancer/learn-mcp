@@ -1,10 +1,27 @@
 name: step-18 deploy
 
+# Every push: test. A push to main: deploy to STAGING, smoke-test it, then run
+# the step 17 evals against staging and block the release if the pass rate
+# drops. PRODUCTION: only by hand (Actions -> step-18 deploy -> Run workflow,
+# target "production"), and the "production" GitHub environment asks a
+# reviewer to approve first (Settings -> Environments -> production ->
+# Required reviewers).
+#
+# Repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (a token
+# scoped to Workers for the bootcamp account only), and for the eval gate
+# ANTHROPIC_API_KEY (a key scoped to an eval workspace), STAGING_MCP_TOKEN.
+# Repository variables: STAGING_URL, PRODUCTION_URL.
+
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy to"
+        type: choice
+        options: [staging, production]
+        default: staging
 
 defaults:
   run:
@@ -19,30 +36,44 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npx tsc --noEmit
-      - run: node scripts/check-architecture.mjs
-      - run: npm test
+      - run: npm run typecheck
+      - run: bash scripts/check-architecture.sh
+      - name: Tests (cross-tenant suite included, then workerd)
+        run: npm test
+      - run: npm run build && npx wrangler deploy --dry-run --env staging && npx wrangler deploy --dry-run --env=""
 
   deploy-staging:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.target == 'staging')
     runs-on: ubuntu-latest
     environment: staging
+    env:
+      # Secrets can't be read in an `if`, so expose only whether the key is set.
+      HAS_EVAL_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
-      - name: Deploy to staging
-        run: npx wrangler deploy --config wrangler.staging.jsonc
+      - run: npm run deploy:staging
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test staging
+        run: node scripts/smoke.mjs "${{ vars.STAGING_URL }}"
+      - name: Eval gate against staging (blocks the release below 90%)
+        if: env.HAS_EVAL_KEY == 'true'
+        run: npm run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MCP_URL: ${{ vars.STAGING_URL }}/mcp
+          MCP_ACCESS_TOKEN: ${{ secrets.STAGING_MCP_TOKEN }}
+          EVAL_MIN_PASS: "0.9"
 
   deploy-production:
     needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'production' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -51,8 +82,9 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - name: Deploy to production
-        run: npx wrangler deploy --config wrangler.production.jsonc
+      - run: npm run deploy:production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Smoke test production (roll back by hand if this fails: npm run rollback)
+        run: node scripts/smoke.mjs "${{ vars.PRODUCTION_URL }}"

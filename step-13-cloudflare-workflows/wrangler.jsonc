@@ -2,60 +2,54 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "learn-mcp-step-13",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-08",
+  "compatibility_date": "2026-12-12",
   "workers_dev": true,
+  "observability": { "enabled": true },
   "d1_databases": [
     {
+      // Sign-in data and the tenant registry. Its own database: never another step's.
       "binding": "DB",
       "database_name": "learn-mcp-step-13-auth",
-      "database_id": "199ed354-91e7-42aa-9d5a-2783c223fa2c"
+      "database_id": "199ed354-91e7-42aa-9d5a-2783c223fa2c",
+      "migrations_dir": "drizzle"
     }
   ],
   "kv_namespaces": [
     {
+      // learn-mcp-step-13-settings: the per-company settings cache.
       "binding": "SETTINGS",
       "id": "3c13e69a48e3467e9cbd8b73ae8ec764"
     }
   ],
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "a6b1e59411584874a6f5d2b605907ec4"
-    },
-    {
-      "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "17c9909371f943f2ad628438618c39ce"
-    }
-  ],
-  "queues": {
-    "producers": [
-      {
-        "binding": "ORDER_IMPORTS_QUEUE",
-        "queue": "learn-mcp-step-13-order-imports"
-      }
-    ],
-    "consumers": [
-      {
-        "queue": "learn-mcp-step-13-order-imports",
-        "max_batch_size": 50,
-        "max_batch_timeout": 5,
-        "max_retries": 3,
-        "dead_letter_queue": "learn-mcp-step-13-order-imports-dlq"
-      },
-      {
-        "queue": "learn-mcp-step-13-order-imports-dlq",
-        "max_batch_size": 10,
-        "max_batch_timeout": 5,
-        "max_retries": 1
-      }
-    ]
-  },
+  // NO HYPERDRIVE BINDING YET (interim, as Step 12 did before its config
+  // existed). The account has the Workers Free plan's 10 Hyperdrive configs,
+  // so this step can't get its own yet (see NOTES.md, "Deployment"). Without
+  // the binding every Neon tool, including the report tools, fails closed with
+  // database_not_configured; sign-in, OAuth and the other tools still work.
+  // When a slot exists, put this back with the new config's id, then run
+  // `npm run db:configure-hyperdrive -- --target shared`:
+  //
+  // "hyperdrive": [
+  //   {
+  //     // learn-mcp-step-13-shared: the Neon step-13 branch's step08_shared
+  //     // database (branch br-weathered-bonus-bi56u9ub, host
+  //     // ep-green-hill-biig2aas.c-5.ap-southeast-1.aws.neon.tech), as
+  //     // step08_connector (no BYPASSRLS), query caching OFF. Never reuse
+  //     // another step's config.
+  //     "binding": "HYPERDRIVE",
+  //     "id": "<this step's own Hyperdrive config id>"
+  //   }
+  //   // No HYPERDRIVE_ENTERPRISE (as in step 11): an enterprise company
+  //   // without it fails closed (database_not_configured).
+  // ],
   "ai": {
     "binding": "AI"
   },
   "durable_objects": {
     "bindings": [
       {
+        // One UserState object per signed-in user, named
+        // org:<orgId>:user:<userId> from the verified tenant context.
         "name": "USER_STATE",
         "class_name": "UserState"
       }
@@ -63,14 +57,57 @@
   },
   "migrations": [
     {
+      // Never rename the class or change this tag: stored objects would be lost.
       "tag": "v1",
       "new_sqlite_classes": ["UserState"]
     }
   ],
+  // Step 12: background bulk imports. The step number in the queue names
+  // keeps later steps (which copy this file) from taking this step's
+  // messages: a queue has exactly one consumer.
+  "queues": {
+    "producers": [
+      {
+        // bulk_import_orders sends batches of up to 50 CSV rows here.
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-13-order-imports"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-13-order-imports",
+        // Up to 5 messages (250 rows) per queue() call, or whatever has
+        // arrived after 5 seconds. Each message is one Neon transaction.
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        // At most 2 consumer invocations at once, so a big import can't
+        // flood Neon with connections.
+        "max_concurrency": 2,
+        // A message that keeps failing (Neon or D1 unreachable) is retried 3
+        // times with a growing delay, then moved to the dead-letter queue.
+        "max_retries": 3,
+        "retry_delay": 10,
+        "dead_letter_queue": "learn-mcp-step-13-order-imports-dlq"
+      },
+      {
+        // The dead-letter consumer marks the rows of each message failed
+        // ("retries_exhausted"), so the import still finishes. Without a
+        // consumer, a dead-letter queue keeps messages 4 days, then deletes them.
+        "queue": "learn-mcp-step-13-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "retry_delay": 30
+      }
+    ]
+  },
+  // Step 13: durable year-end sales reports. Defined and bound in the same
+  // Worker that serves /mcp. The step number in the name keeps a later step
+  // (which copies this file) from sharing this step's runs.
   "workflows": [
     {
-      "binding": "SALES_REPORT_WORKFLOW",
       "name": "learn-mcp-step-13-sales-report",
+      "binding": "SALES_REPORTS",
       "class_name": "SalesReportWorkflow"
     }
   ]

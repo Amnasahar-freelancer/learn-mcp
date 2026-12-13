@@ -1,0 +1,9 @@
+customer_email,sku,quantity,order_date
+dana.park@example.com,WID-A,4,2026-11-02
+dana.park@example.com,GAD-B,1,2026-11-03
+nobody@example.com,WID-B,2,2026-11-04
+dana.park@example.com,NO-SUCH-SKU,1,2026-11-05
+dana.park@example.com,TL-01,0,2026-11-06
+dana.park@example.com,ACC-01,3,2026-13-40
+not-an-email,WID-C,1,2026-11-07
+dana.park@example.com,ACC-02,2,2026-11-08

@@ -1,0 +1,59 @@
+// MCP Apps (book chapter 20): the four screens this server can show in the
+// chat. Each is a ui:// resource holding one self-contained HTML page, built
+// from widgets/src by scripts/build-widgets.mjs. A tool points at its screen
+// with _meta.ui.resourceUri (see index.ts); the host fetches the page,
+// renders it in a sandboxed iframe and passes it the tool's result.
+//
+// Only the standard @modelcontextprotocol/ext-apps APIs are used, nothing
+// Claude- or ChatGPT-specific, so the same screens work in both. The pages
+// load nothing from the network, so they declare no CSP domains: the host's
+// default (block everything) applies.
+import { RESOURCE_MIME_TYPE, registerAppResource } from "@modelcontextprotocol/ext-apps/server";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { WIDGET_HTML } from "./widgets/html.generated.js";
+
+export const ORDERS_TABLE_URI = "ui://orders-table";
+export const SALES_CHART_URI = "ui://sales-chart";
+export const ORDER_FORM_URI = "ui://order-form";
+/** Step 14: a sales report's progress, then its summary. */
+export const TASK_STATUS_URI = "ui://task-status";
+
+const WIDGETS = [
+  {
+    uri: ORDERS_TABLE_URI,
+    name: "Orders table",
+    description: "A table of the signed-in company's orders, shown with list_orders results.",
+    html: WIDGET_HTML["orders-table"],
+  },
+  {
+    uri: SALES_CHART_URI,
+    name: "Sales chart",
+    description: "A bar chart of the signed-in company's revenue by month, product or customer, shown with get_sales_summary results.",
+    html: WIDGET_HTML["sales-chart"],
+  },
+  {
+    uri: ORDER_FORM_URI,
+    name: "Order form",
+    description: "A form for recording a new order for the signed-in company, shown with open_order_form results.",
+    html: WIDGET_HTML["order-form"],
+  },
+  {
+    uri: TASK_STATUS_URI,
+    name: "Sales report status",
+    description: "A sales report's progress while it runs, then its totals, best month and top products and customers, shown with the report tools' results.",
+    html: WIDGET_HTML["task-status"],
+  },
+] as const;
+
+/**
+ * The pages are the same for every company: they hold no data. A page gets
+ * its data only from the tool result the host passes to it, or by calling a
+ * tool through the host, which checks the caller's company again.
+ */
+export function registerWidgets(server: McpServer): void {
+  for (const w of WIDGETS) {
+    registerAppResource(server, w.name, w.uri, { description: w.description }, async () => ({
+      contents: [{ uri: w.uri, mimeType: RESOURCE_MIME_TYPE, text: w.html }],
+    }));
+  }
+}

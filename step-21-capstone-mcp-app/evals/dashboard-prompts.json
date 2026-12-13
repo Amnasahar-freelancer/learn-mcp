@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "who": "admin",
+    "prompt": "How are we doing this quarter? Give me the big picture.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "revenue_by_month"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 2,
+    "who": "admin",
+    "prompt": "Build me a sales dashboard for 2025.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "from": "2025-01-01",
+      "to": "2025-12-31"
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 3,
+    "who": "admin",
+    "prompt": "Where do our sales come from, by product category and by city?",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "revenue_by_category",
+        "revenue_by_city"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 4,
+    "who": "admin",
+    "prompt": "Who are our loyal customers, and who spends the most?",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "repeat_customers",
+        "top_customers"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 5,
+    "who": "admin",
+    "prompt": "Show me what's selling and who's buying, side by side.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "top_products",
+        "top_customers"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 6,
+    "who": "admin",
+    "prompt": "I need an overview for the board meeting: trend, best products and best customers.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "revenue_by_month",
+        "top_products",
+        "top_customers"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 7,
+    "who": "admin",
+    "prompt": "Dashboard of the last few orders plus monthly revenue, please.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "recent_orders",
+        "revenue_by_month"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 8,
+    "who": "admin",
+    "prompt": "Which cities and which customers drive our revenue?",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "revenue_by_city",
+        "top_customers"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 9,
+    "who": "admin",
+    "prompt": "Give me a one-screen summary of sales in the first half of 2025.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "from": "2025-01-01",
+      "to": "2025-06-30"
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 10,
+    "who": "admin",
+    "prompt": "Compare our categories and show the products behind them.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "revenue_by_category",
+        "top_products"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 11,
+    "who": "admin",
+    "prompt": "How are sales going by month?",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": {
+      "group_by": "month"
+    },
+    "widget": "ui://sales-chart",
+    "readOnly": true
+  },
+  {
+    "id": 12,
+    "who": "admin",
+    "prompt": "What are our top 5 products by revenue?",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": {
+      "group_by": "product",
+      "limit": 5
+    },
+    "widget": "ui://sales-chart",
+    "readOnly": true
+  },
+  {
+    "id": 13,
+    "who": "admin",
+    "prompt": "Show me our most recent orders.",
+    "expectedTool": "list_orders",
+    "expectedArgs": {},
+    "widget": "ui://orders-table",
+    "readOnly": true
+  },
+  {
+    "id": 14,
+    "who": "admin",
+    "prompt": "I want to enter a new order.",
+    "expectedTool": "open_order_form",
+    "expectedArgs": {},
+    "widget": "ui://order-form",
+    "readOnly": true
+  },
+  {
+    "id": 15,
+    "who": "admin",
+    "prompt": "Chart our revenue by customer for 2025.",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": {
+      "group_by": "customer"
+    },
+    "widget": "ui://sales-chart",
+    "readOnly": true
+  },
+  {
+    "id": 16,
+    "who": "admin",
+    "prompt": "Which products have never sold?",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": {
+      "question": "unsold_products"
+    },
+    "readOnly": true
+  },
+  {
+    "id": 17,
+    "who": "admin",
+    "prompt": "What's our average order value?",
+    "expectedTool": "answer_business_question",
+    "expectedArgs": {
+      "question": "average_order_value"
+    },
+    "readOnly": true
+  },
+  {
+    "id": 18,
+    "who": "admin",
+    "prompt": "What is our returns policy?",
+    "expectedTool": "search_sales_policy",
+    "expectedArgs": {},
+    "readOnly": true
+  },
+  {
+    "id": 19,
+    "who": "admin",
+    "prompt": "How is the report I started this morning doing?",
+    "expectedTool": "get_report_status",
+    "expectedArgs": {},
+    "widget": "ui://task-status",
+    "readOnly": true
+  },
+  {
+    "id": 20,
+    "who": "admin",
+    "prompt": "Give me a full sales dashboard: headline numbers, trend, categories and repeat buyers.",
+    "expectedTool": "show_dashboard",
+    "expectedArgs": {
+      "panels": [
+        "revenue_by_month",
+        "revenue_by_category",
+        "repeat_customers"
+      ]
+    },
+    "widget": "ui://dashboard",
+    "readOnly": true
+  }
+]

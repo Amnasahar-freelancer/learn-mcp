@@ -1,0 +1,251 @@
+[
+  {
+    "id": 1,
+    "who": "staff",
+    "prompt": "What's running low?",
+    "expectedTool": "list_stock",
+    "expectedArgs": {
+      "status": "low"
+    },
+    "readOnly": true,
+    "widget": "ui://stock-table"
+  },
+  {
+    "id": 2,
+    "who": "staff",
+    "prompt": "Show me all our stock levels.",
+    "expectedTool": "list_stock",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://stock-table"
+  },
+  {
+    "id": 3,
+    "who": "staff",
+    "prompt": "Which products are completely out of stock?",
+    "expectedTool": "list_stock",
+    "expectedArgs": {
+      "status": "out"
+    },
+    "readOnly": true,
+    "widget": "ui://stock-table"
+  },
+  {
+    "id": 4,
+    "who": "manager",
+    "prompt": "How's our stock looking overall?",
+    "expectedTool": "show_inventory_dashboard",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://dashboard"
+  },
+  {
+    "id": 5,
+    "who": "manager",
+    "prompt": "Give me the stockroom dashboard.",
+    "expectedTool": "show_inventory_dashboard",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://dashboard"
+  },
+  {
+    "id": 6,
+    "who": "manager",
+    "prompt": "What needs attention in the stockroom today?",
+    "expectedTool": "show_inventory_dashboard",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://dashboard"
+  },
+  {
+    "id": 7,
+    "who": "staff",
+    "prompt": "What should we reorder?",
+    "expectedTool": "open_reorder_form",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://reorder-form"
+  },
+  {
+    "id": 8,
+    "who": "staff",
+    "prompt": "Restock the low items.",
+    "expectedTool": "open_reorder_form",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://reorder-form"
+  },
+  {
+    "id": 9,
+    "who": "staff",
+    "prompt": "Who do we buy tools from, and how long do they take?",
+    "expectedTool": "list_suppliers",
+    "expectedArgs": {},
+    "readOnly": true
+  },
+  {
+    "id": 10,
+    "who": "manager",
+    "prompt": "What are Harbor Tools' payment terms?",
+    "expectedTool": "list_suppliers",
+    "expectedArgs": {},
+    "readOnly": true
+  },
+  {
+    "id": 11,
+    "who": "staff",
+    "prompt": "We found 3 broken GAD-A on the shelf.",
+    "expectedTool": "record_stock_movement",
+    "expectedArgs": {
+      "sku": "GAD-A",
+      "quantity_change": -3,
+      "reason": "damaged"
+    },
+    "readOnly": false
+  },
+  {
+    "id": 12,
+    "who": "staff",
+    "prompt": "A customer returned 2 GAD-B.",
+    "expectedTool": "record_stock_movement",
+    "expectedArgs": {
+      "sku": "GAD-B",
+      "quantity_change": 2,
+      "reason": "returned"
+    },
+    "readOnly": false
+  },
+  {
+    "id": 13,
+    "who": "staff",
+    "prompt": "Order 50 GAD-A from Northwind Components (supplier 1).",
+    "expectedTool": "create_purchase_order",
+    "expectedArgs": {
+      "supplier_id": 1
+    },
+    "readOnly": false,
+    "widget": "ui://po-card"
+  },
+  {
+    "id": 14,
+    "who": "staff",
+    "prompt": "Show me purchase order PO-0123456789.",
+    "expectedTool": "get_purchase_order",
+    "expectedArgs": {
+      "po_number": "PO-0123456789"
+    },
+    "readOnly": true,
+    "widget": "ui://po-card"
+  },
+  {
+    "id": 15,
+    "who": "manager",
+    "prompt": "Which purchase orders are waiting for approval?",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": {
+      "status": "draft"
+    },
+    "readOnly": true
+  },
+  {
+    "id": 16,
+    "who": "manager",
+    "prompt": "Approve PO-0123456789.",
+    "expectedTool": "approve_purchase_order",
+    "expectedArgs": {
+      "po_number": "PO-0123456789"
+    },
+    "readOnly": false,
+    "widget": "ui://po-card"
+  },
+  {
+    "id": 17,
+    "who": "manager",
+    "prompt": "The delivery for PO-0123456789 just arrived.",
+    "expectedTool": "receive_purchase_order",
+    "expectedArgs": {
+      "po_number": "PO-0123456789"
+    },
+    "readOnly": false
+  },
+  {
+    "id": 18,
+    "who": "manager",
+    "prompt": "Cancel PO-0123456789, we don't need it any more.",
+    "expectedTool": "cancel_purchase_order",
+    "expectedArgs": {
+      "po_number": "PO-0123456789"
+    },
+    "readOnly": false
+  },
+  {
+    "id": 19,
+    "who": "manager",
+    "prompt": "Which orders have we received?",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": {
+      "status": "received"
+    },
+    "readOnly": true
+  },
+  {
+    "id": 20,
+    "who": "staff",
+    "prompt": "Shelf count says we have 12 fewer WID-A than the system.",
+    "expectedTool": "record_stock_movement",
+    "expectedArgs": {
+      "sku": "WID-A",
+      "quantity_change": -12,
+      "reason": "count_adjustment"
+    },
+    "readOnly": false
+  },
+  {
+    "id": 21,
+    "who": "manager",
+    "prompt": "What plan are we on and how much have we used?",
+    "expectedTool": "get_my_plan",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://plan"
+  },
+  {
+    "id": 22,
+    "who": "manager",
+    "prompt": "Upgrade us to the pro plan.",
+    "expectedTool": "upgrade_plan",
+    "expectedArgs": {
+      "plan": "pro"
+    },
+    "readOnly": false
+  },
+  {
+    "id": 23,
+    "who": "staff",
+    "prompt": "Is GAD-C in stock?",
+    "expectedTool": "list_stock",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://stock-table"
+  },
+  {
+    "id": 24,
+    "who": "manager",
+    "prompt": "Do our weekly reorder review.",
+    "expectedTool": "show_inventory_dashboard",
+    "expectedArgs": {},
+    "readOnly": true,
+    "widget": "ui://dashboard"
+  },
+  {
+    "id": 25,
+    "who": "manager",
+    "prompt": "How did sales go by month this year?",
+    "expectedTool": "get_sales_summary",
+    "expectedArgs": {
+      "group_by": "month"
+    },
+    "readOnly": true,
+    "widget": "ui://sales-chart"
+  }
+]
